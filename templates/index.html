@@ -105,16 +105,6 @@
     </article>
   </section>
 
-  <section class="history">
-    <div class="history-head">
-      <h2>Reading history</h2>
-      <p class="history-sub">Last <span id="history-count">0</span> logged packets from <code>recorded_flood_data.csv</code></p>
-    </div>
-    <div class="chart-wrap">
-      <canvas id="historyChart" height="110"></canvas>
-    </div>
-  </section>
-
   <section class="log">
     <div class="history-head">
       <h2>Recent packets</h2>
@@ -138,7 +128,6 @@
   <p>Watermark station · reads <code>/api/latest_data</code> and <code>/api/history</code> every 5s</p>
 </footer>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
 <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 </body>
 </html>
