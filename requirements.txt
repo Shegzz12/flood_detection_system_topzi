@@ -2,11 +2,11 @@
 Flask==3.0.3
 gunicorn==22.0.0
 
-# Data Science Stack (Pinned to ensure matching binary wheels)
-numpy==1.26.4
-pandas==2.2.2
-scikit-learn==1.5.1
-scipy==1.13.1
+# Data Science Stack (Python 3.14 compatible pre-built binaries)
+numpy==2.4.6
+pandas>=2.3.3
+scikit-learn==1.9.0
+scipy>=1.14.0
 
 # Core WSGI/Asynchronous helpers
 Werkzeug==3.0.3
@@ -15,6 +15,6 @@ click==8.1.7
 Jinja2==3.1.4
 MarkupSafe==2.1.5
 
-# Compilation fallback helpers (just in case)
+# Compilation fallback helpers (to ensure clean package setups)
 setuptools>=70.0.0
 wheel>=0.43.0
