@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Watermark · Flood Monitoring Station</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="contour-field" aria-hidden="true"></div>
+
+<header class="site-header">
+  <div class="brand">
+    <span class="brand-mark">≈</span>
+    <div>
+      <p class="brand-name">Watermark</p>
+      <p class="brand-sub">Flood telemetry &amp; early warning</p>
+    </div>
+  </div>
+  <div class="header-status" id="conn-status">
+    <span class="dot" id="conn-dot"></span>
+    <span id="conn-text">Connecting…</span>
+  </div>
+</header>
+
+<main>
+
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Live station reading</p>
+      <h1>Every centimeter of rise,<br>read the moment it happens.</h1>
+      <p class="hero-lede">Sensor packets arrive from the field node, pass through the on-site prediction model, and land here — timestamped, logged, and ready to act on.</p>
+      <div class="hero-actions">
+        <a href="/download/database" class="btn btn-primary">Download full log (.csv)</a>
+        <button class="btn btn-ghost" id="refresh-btn">Refresh now</button>
+      </div>
+    </div>
+
+    <div class="gauge-card">
+      <svg class="gauge" viewBox="0 0 220 320" role="img" aria-label="Flood level gauge">
+        <defs>
+          <linearGradient id="waterFill" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stop-color="#3FA9A0"/>
+            <stop offset="100%" stop-color="#7FD8CE"/>
+          </linearGradient>
+          <clipPath id="tankClip">
+            <rect x="30" y="20" width="120" height="260" rx="14"/>
+          </clipPath>
+        </defs>
+
+        <!-- tick lines (contour rings) -->
+        <!-- Bands mirror the ESP8266 firmware's classification, which is
+             uneven: levels 0-1 share a band, so do 4-5. -->
+        <g class="ticks" font-family="IBM Plex Mono" font-size="11">
+          <line x1="30" y1="98" x2="150" y2="98"></line>
+          <line x1="30" y1="150" x2="150" y2="150"></line>
+          <line x1="30" y1="202" x2="150" y2="202"></line>
+          <text x="158" y="63" class="tick-label">Flood alert</text>
+          <text x="158" y="128" class="tick-label">High tendency</text>
+          <text x="158" y="180" class="tick-label">Medium tendency</text>
+          <text x="158" y="245" class="tick-label">No tendency</text>
+        </g>
+
+        <!-- tank outline -->
+        <rect x="30" y="20" width="120" height="260" rx="14" class="tank-outline"/>
+
+        <!-- water fill, height set by JS -->
+        <rect id="water-rect" x="30" y="280" width="120" height="0" fill="url(#waterFill)" clip-path="url(#tankClip)"/>
+        <path id="water-wave" d="M30,280 Q60,275 90,280 T150,280" clip-path="url(#tankClip)" fill="none" stroke="#CFF3EC" stroke-width="2" opacity="0.6"/>
+
+        <rect x="30" y="20" width="120" height="260" rx="14" class="tank-outline-fg"/>
+      </svg>
+
+      <div class="gauge-readout">
+        <p class="gauge-level" id="gauge-level-label">—</p>
+        <p class="gauge-value"><span id="flood-level-num">–</span><span class="gauge-unit">level</span></p>
+        <p class="gauge-timestamp" id="last-updated">Waiting for first reading…</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="stat-grid">
+    <article class="stat-card">
+      <p class="stat-label">01 · Temperature</p>
+      <p class="stat-value"><span id="stat-temp">–</span><span class="stat-unit">°C</span></p>
+      <div class="spark" id="spark-temp"></div>
+    </article>
+    <article class="stat-card">
+      <p class="stat-label">02 · Humidity</p>
+      <p class="stat-value"><span id="stat-humidity">–</span><span class="stat-unit">%</span></p>
+      <div class="spark" id="spark-humidity"></div>
+    </article>
+    <article class="stat-card">
+      <p class="stat-label">03 · Soil moisture</p>
+      <p class="stat-value"><span id="stat-soil">–</span><span class="stat-unit">%</span></p>
+      <div class="spark" id="spark-soil"></div>
+    </article>
+    <article class="stat-card">
+      <p class="stat-label">04 · Rain detected</p>
+      <p class="stat-value"><span id="stat-rain">–</span></p>
+      <div class="spark" id="spark-rain"></div>
+    </article>
+  </section>
+
+  <section class="history">
+    <div class="history-head">
+      <h2>Reading history</h2>
+      <p class="history-sub">Last <span id="history-count">0</span> logged packets from <code>recorded_flood_data.csv</code></p>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="historyChart" height="110"></canvas>
+    </div>
+  </section>
+
+  <section class="log">
+    <div class="history-head">
+      <h2>Recent packets</h2>
+      <p class="history-sub">Newest first</p>
+    </div>
+    <div class="log-table-wrap">
+      <table class="log-table">
+        <thead>
+          <tr><th>Time</th><th>Temp °C</th><th>Humidity %</th><th>Soil %</th><th>Rain</th><th>Flood level</th></tr>
+        </thead>
+        <tbody id="log-body">
+          <tr><td colspan="6" class="log-empty">No readings logged yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <p>Watermark station · reads <code>/api/latest_data</code> and <code>/api/history</code> every 5s</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
