@@ -18,8 +18,6 @@
   const connDot = el("conn-dot");
   const connText = el("conn-text");
 
-  let historyChart = null;
-
   function setConnection(ok) {
     connDot.classList.remove("live", "down");
     connDot.classList.add(ok ? "live" : "down");
@@ -108,56 +106,6 @@
       .join("");
   }
 
-  function renderHistoryChart(rows) {
-    const labels = rows.map((r) => r.timestamp);
-    const datasets = [
-      { key: "temperature", label: "Temperature (°C)", color: "#E8A33D" },
-      { key: "humidity", label: "Humidity (%)", color: "#3FA9A0" },
-      { key: "soil_moisture", label: "Soil moisture (%)", color: "#7FD8CE" },
-      { key: "flood_level", label: "Flood level", color: "#E8604C" },
-    ];
-
-    const ctx = el("historyChart").getContext("2d");
-
-    if (historyChart) {
-      historyChart.data.labels = labels;
-      historyChart.data.datasets.forEach((ds, i) => {
-        ds.data = rows.map((r) => r[datasets[i].key]);
-      });
-      historyChart.update("none");
-      return;
-    }
-
-    historyChart = new Chart(ctx, {
-      type: "line",
-      data: {
-        labels,
-        datasets: datasets.map((d) => ({
-          label: d.label,
-          data: rows.map((r) => r[d.key]),
-          borderColor: d.color,
-          backgroundColor: d.color,
-          tension: 0.35,
-          pointRadius: 0,
-          borderWidth: 2,
-        })),
-      },
-      options: {
-        responsive: true,
-        interaction: { mode: "index", intersect: false },
-        plugins: {
-          legend: {
-            labels: { color: "#EAF2F0", font: { family: "IBM Plex Mono", size: 11 }, boxWidth: 12 },
-          },
-        },
-        scales: {
-          x: { ticks: { color: "#4C6567", maxTicksLimit: 8, font: { size: 10 } }, grid: { color: "#223A41" } },
-          y: { ticks: { color: "#4C6567", font: { size: 10 } }, grid: { color: "#223A41" } },
-        },
-      },
-    });
-  }
-
   async function poll() {
     try {
       const [latestRes, historyRes] = await Promise.all([
@@ -172,8 +120,6 @@
       setConnection(true);
       renderLatest(latest);
       renderLog(history);
-      renderHistoryChart(history);
-      el("history-count").textContent = history.length;
 
       if (history.length > 1) {
         sparkline("spark-temp", history.map((r) => Number(r.temperature)));
